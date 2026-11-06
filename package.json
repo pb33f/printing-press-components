@@ -1,0 +1,26 @@
+{
+  "name": "@pb33f/printing-press-components",
+  "version": "0.0.0",
+  "description": "Light DOM web components for Printing Press docs sites, built on Lit and Web Awesome.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": ["dist", "styles", "LICENSE.md", "README.md"],
+  "exports": {
+    ".": "./dist/index.js",
+    "./*": "./dist/*",
+    "./styles/*": "./styles/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@awesome.me/webawesome": "^3.14.0",
+    "lit": "^3.2.0"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
