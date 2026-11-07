@@ -145,6 +145,14 @@ describe('pp-terminal-example', () => {
         await fromContent.updateComplete;
         expect(fromContent.querySelector('pre')?.textContent).toBe('curl -X POST https://example.com');
     });
+
+    it('takes the command from server markup and keeps a native copy button', async () => {
+        const fromServer = await mount<TerminalExample>(
+            '<pp-terminal-example data-pp-ssr><button type="button" class="pp-terminal-example__copy">copy</button><pre>curl https://example.com/ssr</pre></pp-terminal-example>');
+        expect(fromServer.command).toBe('curl https://example.com/ssr');
+        expect(fromServer.querySelector('pre')?.textContent).toBe('curl https://example.com/ssr');
+        expect(fromServer.querySelectorAll('button.pp-terminal-example__copy')).toHaveLength(1);
+    });
 });
 
 describe('keepChildren', () => {
