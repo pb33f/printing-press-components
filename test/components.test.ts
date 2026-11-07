@@ -103,3 +103,58 @@ describe('pp-terminal-example', () => {
         expect(fromContent.querySelector('pre')?.textContent).toBe('curl -X POST https://example.com');
     });
 });
+
+describe('keepChildren', () => {
+    it('leaves data children, and children added later, in place across renders', async () => {
+        const {LightElement} = await import('../src/index.js');
+        const {html} = await import('lit');
+        class DataHolder extends LightElement {
+            protected static keepChildren = true;
+            static properties = {label: {}};
+            label = 'one';
+            render() {
+                return html`<span class="label">${this.label}</span>`;
+            }
+        }
+        customElements.define('test-data-holder', DataHolder);
+        const element = await mount<DataHolder>('<test-data-holder><script type="application/json" class="data">{}</script></test-data-holder>');
+        const later = document.createElement('script');
+        later.className = 'added';
+        element.appendChild(later);
+        element.label = 'two';
+        await element.updateComplete;
+        expect(element.querySelector('.label')?.textContent).toBe('two');
+        expect(element.querySelector('script.data')).not.toBeNull();
+        expect(element.querySelector('script.added')).not.toBeNull();
+    });
+});
+
+describe('slot owners', () => {
+    it('names the component whose template wrote the slotted content, or the page', async () => {
+        const {LightElement} = await import('../src/index.js');
+        const {html} = await import('lit');
+        class Wrapper extends LightElement {
+            render() {
+                return html`<div class="frame">${this.slotted()}</div>`;
+            }
+        }
+        class Writer extends LightElement {
+            render() {
+                return html`<test-wrapper><a class="written">link</a></test-wrapper>`;
+            }
+        }
+        customElements.define('test-wrapper', Wrapper);
+        customElements.define('test-writer', Writer);
+
+        const writer = await mount<Writer>('<test-writer></test-writer>');
+        const wrapper = writer.querySelector('test-wrapper') as Wrapper;
+        await wrapper.updateComplete;
+        await Promise.resolve();
+        expect(wrapper.querySelector('pp-slot')?.getAttribute('data-pp-owner')).toBe('test-writer');
+        expect(wrapper.querySelector('pp-slot a.written')).not.toBeNull();
+        expect(wrapper.getAttribute('data-pp-owner')).toBe('test-writer');
+
+        const page = await mount<Wrapper>('<test-wrapper><p>from the page</p></test-wrapper>');
+        expect(page.querySelector('pp-slot')?.getAttribute('data-pp-owner')).toBe('page');
+    });
+});

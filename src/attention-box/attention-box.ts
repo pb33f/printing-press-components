@@ -43,7 +43,7 @@ export class AttentionBox extends LightElement {
             <wa-callout variant=${attentionVariants[type]} appearance="outlined" class=${type}>
                 <wa-icon slot="icon" name=${attentionIcons[type]} class=${this.headerText ? '' : 'noheader'}></wa-icon>
                 ${this.headerText ? html`<strong>${this.headerText}</strong>` : nothing}
-                ${this.authored}
+                ${this.slotted()}
             </wa-callout>
         </div>`;
     }
