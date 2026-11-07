@@ -1,7 +1,7 @@
 // Copyright 2026 Princess Beef Heavy Industries, LLC / Dave Shanley
 // SPDX-License-Identifier: Apache-2.0
 
-import {html, LitElement, TemplateResult} from 'lit';
+import {html, LitElement, PropertyValues, TemplateResult} from 'lit';
 
 /**
  * ownerOf names the component whose template wrote an element: the nearest
@@ -41,6 +41,13 @@ export function ownerOf(element: Element): string {
  * Each element carries `data-pp-owner` too: the component that rendered it,
  * or `page`. Styles use it to treat a component rendered inside another the
  * way a shadow host inside a shadow root was treated.
+ *
+ * A server can write a component's rendered markup into the page, so the page
+ * looks right before any script runs. It marks the element `data-pp-ssr`.
+ * Those children are the component's own output, not authored content: they
+ * stay in place until the first render, which replaces them in the same task,
+ * so nothing moves. A component that needs data before it can render that
+ * same markup says so in `canReplaceServerMarkup`.
  */
 export class LightElement extends LitElement {
     /** True when the element's children stay in place, for components that read them as data. */
@@ -64,10 +71,38 @@ export class LightElement extends LitElement {
         return this;
     }
 
+    /** True when the server wrote this element's rendered markup (`data-pp-ssr`). */
+    protected get serverRendered(): boolean {
+        return this.hasAttribute('data-pp-ssr');
+    }
+
+    /**
+     * Whether the component can render now in place of its server markup. A
+     * component that waits for data returns false until the data is there;
+     * until then the server markup stays.
+     */
+    protected canReplaceServerMarkup(): boolean {
+        return true;
+    }
+
+    protected shouldUpdate(changed: PropertyValues): boolean {
+        if (!this.hasUpdated && this.serverRendered && !this.canReplaceServerMarkup()) {
+            return false;
+        }
+        return super.shouldUpdate(changed);
+    }
+
+    protected update(changed: PropertyValues): void {
+        if (!this.hasUpdated && this.serverRendered) {
+            this.replaceChildren();
+        }
+        super.update(changed);
+    }
+
     connectedCallback(): void {
         if (!this.captured) {
             this.captured = true;
-            if (!(this.constructor as typeof LightElement).keepChildren) {
+            if (!(this.constructor as typeof LightElement).keepChildren && !this.serverRendered) {
                 this.authored = Array.from(this.childNodes);
                 for (const node of this.authored) {
                     this.removeChild(node);

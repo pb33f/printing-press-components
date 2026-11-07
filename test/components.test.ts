@@ -2,7 +2,29 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {afterEach, describe, expect, it} from 'vitest';
+import {html} from 'lit';
 import '../src/index.js';
+import {LightElement} from '../src/base/light-element.js';
+
+// A component that needs data before it can draw what the server wrote.
+class SsrProbe extends LightElement {
+    static properties = {label: {type: String}};
+    declare label: string;
+
+    constructor() {
+        super();
+        this.label = '';
+    }
+
+    protected canReplaceServerMarkup(): boolean {
+        return this.label !== '';
+    }
+
+    render() {
+        return html`<span class="probe">${this.label}</span>`;
+    }
+}
+customElements.define('pp-ssr-probe', SsrProbe);
 import {iconForNodeType, methodVariant} from '../src/index.js';
 import type {AttentionBox, Paginator, RenderOperationPath, TerminalExample} from '../src/index.js';
 
@@ -21,7 +43,7 @@ describe('light DOM', () => {
     it('renders into the element, with no shadow root', async () => {
         const element = await mount<HTMLElement>('<pp-http-method method="post"></pp-http-method>');
         expect(element.shadowRoot).toBeNull();
-        expect(element.querySelector('wa-tag')?.textContent?.trim()).toBe('POST');
+        expect(element.querySelector('.pp-http-method__tag')?.textContent?.trim()).toBe('POST');
     });
 
     it('places the authored content where a slot would be', async () => {
@@ -30,6 +52,27 @@ describe('light DOM', () => {
         expect(callout?.querySelector('strong')?.textContent).toBe('Heads up');
         expect(callout?.querySelector('p')?.textContent).toBe('Read this.');
         expect(box.querySelectorAll('p')).toHaveLength(1);
+    });
+});
+
+describe('server-rendered markup', () => {
+    it('keeps the markup the server wrote until the component can render it', async () => {
+        const element = await mount<SsrProbe>('<pp-ssr-probe data-pp-ssr><span class="probe">Burgers</span></pp-ssr-probe>');
+        const written = element.querySelector('.probe');
+        expect(written?.textContent).toBe('Burgers');
+        expect(element.querySelector('pp-slot')).toBeNull();
+
+        element.label = 'Burgers';
+        await element.updateComplete;
+        expect(element.querySelectorAll('.probe')).toHaveLength(1);
+        expect(element.querySelector('.probe')).not.toBe(written);
+        expect(element.querySelector('.probe')?.textContent).toBe('Burgers');
+    });
+
+    it('replaces server markup at once when the component needs no data', async () => {
+        const element = await mount('<pp-http-method method="GET" mode="nav-naked" data-pp-ssr><span class="pp-http-method__naked get">GET</span></pp-http-method>');
+        expect(element.querySelectorAll('.pp-http-method__naked')).toHaveLength(1);
+        expect(element.querySelector('.pp-http-method__naked')?.textContent).toBe('GET');
     });
 });
 

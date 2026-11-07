@@ -1,7 +1,6 @@
 // Copyright 2026 Princess Beef Heavy Industries, LLC / Dave Shanley
 // SPDX-License-Identifier: Apache-2.0
 
-import '@awesome.me/webawesome/dist/components/tag/tag.js';
 import {html} from 'lit';
 import {customElement, property} from 'lit/decorators.js';
 import {LightElement} from '../base/light-element.js';
@@ -57,6 +56,6 @@ export class HttpMethod extends LightElement {
             size = 'small';
         }
         const classes = `pp-http-method__tag ${size}${this.micro ? ' micro' : ''} ${method}`;
-        return html`<wa-tag variant=${methodVariant(this.method)} appearance="outlined" size=${size} class=${classes}>${this.lower ? method : this.method.toUpperCase()}</wa-tag>`;
+        return html`<span class=${classes}><span class="pp-http-method__label">${this.lower ? method : this.method.toUpperCase()}</span></span>`;
     }
 }
