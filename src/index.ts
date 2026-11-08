@@ -14,3 +14,8 @@ export {Paginator} from './paginator/paginator.js';
 export {PaginatedList} from './paginator/paginated-list.js';
 export * from './paginator/events.js';
 export {TerminalExample} from './terminal-example/terminal-example.js';
+// The Mermaid renderer is not exported here: it carries Mermaid itself, so a
+// host imports it from @pb33f/printing-press-components/mermaid/mermaid-renderer.js
+// only where it draws diagrams.
+// The dependency explorer is not exported here either: it carries ELK. A host
+// imports it from @pb33f/printing-press-components/explorer/explorer.js.

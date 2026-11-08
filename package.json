@@ -4,7 +4,12 @@
   "description": "Light DOM web components for Printing Press docs sites, built on Lit and Web Awesome.",
   "license": "Apache-2.0",
   "type": "module",
-  "files": ["dist", "styles", "LICENSE.md", "README.md"],
+  "files": [
+    "dist",
+    "styles",
+    "LICENSE.md",
+    "README.md"
+  ],
   "exports": {
     ".": "./dist/index.js",
     "./*": "./dist/*",
@@ -16,7 +21,9 @@
   },
   "dependencies": {
     "@awesome.me/webawesome": "^3.14.0",
-    "lit": "^3.2.0"
+    "elkjs": "^0.9.3",
+    "lit": "^3.2.0",
+    "mermaid": "^11.17.2"
   },
   "devDependencies": {
     "jsdom": "^25.0.0",
