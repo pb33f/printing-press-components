@@ -19,3 +19,6 @@ export {TerminalExample} from './terminal-example/terminal-example.js';
 // only where it draws diagrams.
 // The dependency explorer is not exported here either: it carries ELK. A host
 // imports it from @pb33f/printing-press-components/explorer/explorer.js.
+// The class graph is not exported here either: it carries ELK too. A host
+// imports it from @pb33f/printing-press-components/class-graph/class-graph.js,
+// and asks which renderer a theme chose from .../class-graph/renderer.js.
