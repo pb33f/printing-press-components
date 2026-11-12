@@ -107,7 +107,7 @@ function deprecatedRow(): TemplateResult {
 }
 
 function embeddedSchema(title: string, schema: unknown, view: GraphNodeView, ctx: GraphNodeContext): TemplateResult {
-    return html`<div class="pp-graph-node__row"><span class="pp-graph-node__chevron">&nbsp;&#8675;</span> ${title}</div>
+    return html`<div class="pp-graph-node__row"><span class="pp-graph-node__chevron pp-graph-node__chevron--open">&nbsp;&#8675;</span> ${title}</div>
         <div class="pp-graph-node__embedded">${schemaRows(schema, view, ctx, true)}</div>`;
 }
 
