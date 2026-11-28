@@ -120,6 +120,10 @@ export class MermaidRenderer extends LightElement {
         this.loading = true;
         this.error = null;
         try {
+            // Mermaid sizes each box from its text, measured in the theme's
+            // fonts, so it must wait until those fonts have loaded.
+            await document.fonts?.ready;
+            if (token !== this.renderToken) return;
             const tokens = readDiagramTokens(this);
             mermaid.initialize(mermaidConfig(tokens, {
                 flowchart: {useMaxWidth: this.fitWidth, htmlLabels: true, curve: 'linear'},
@@ -146,8 +150,17 @@ export class MermaidRenderer extends LightElement {
         if (!svg) return;
 
         roundShapes(svg, diagramRadius(tokens));
+        // Each text takes its role's font token, falling back to the diagram
+        // font, so a palette or font switch needs no redraw.
+        const diagramFont = `var(${DIAGRAM_TOKENS.font})`;
         svg.querySelectorAll<SVGTextElement>('text').forEach((text) => {
-            text.style.fontFamily = `var(${DIAGRAM_TOKENS.font})`;
+            if (text.closest('.actor, [class*="actor"]') || text.classList.contains('actor')) {
+                text.style.fontFamily = `var(${DIAGRAM_TOKENS.actorFont}, ${diagramFont})`;
+            } else if (text.matches('.messageText')) {
+                text.style.fontFamily = `var(${DIAGRAM_TOKENS.messageFont}, ${diagramFont})`;
+            } else {
+                text.style.fontFamily = diagramFont;
+            }
         });
         // A token reference, not a colour, so a palette switch needs no redraw
         // for these, and the theme stays the only place colours live.
@@ -186,7 +199,8 @@ export class MermaidRenderer extends LightElement {
         const viewBox = this.svgElement?.getAttribute('viewBox');
         if (!this.svgElement || !viewBox) return;
         const [x, y, width, height] = viewBox.split(' ').map(Number);
-        const padX = width * 0.15, padY = height * 0.15;
+        // A little room round the diagram, so it fills its frame.
+        const padX = width * 0.06, padY = height * 0.06;
         const nx = x - padX, ny = y - padY, nw = width + padX * 2, nh = height + padY * 2;
         this.svgElement.setAttribute('viewBox', `${nx} ${ny} ${nw} ${nh}`);
         this.initialZoomX = this.zoomX = nx;

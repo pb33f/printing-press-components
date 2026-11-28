@@ -12,6 +12,11 @@ import type {MermaidConfig} from 'mermaid';
 export const DIAGRAM_TOKENS = {
     font: '--pp-diagram-font',
     fontSize: '--pp-diagram-font-size',
+    // Sequence diagrams: the participants' names, and the messages between
+    // them. Each falls back to the diagram font.
+    actorFont: '--pp-diagram-actor-font',
+    messageFont: '--pp-diagram-message-font',
+    messageFontSize: '--pp-diagram-message-font-size',
     background: '--pp-diagram-background',
     fill: '--pp-diagram-node-fill',
     fill2: '--pp-diagram-node-fill-2',
@@ -67,9 +72,13 @@ export function resolveColor(value: string, fallback = '#808080'): string {
 }
 
 function toHex(rgb: string): string | null {
+    const hex = (channels: number[]) => '#' + channels.map((n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0')).join('');
     const match = rgb.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/);
-    if (!match) return rgb.startsWith('#') ? rgb : null;
-    return '#' + match.slice(1, 4).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join('');
+    if (match) return hex(match.slice(1, 4).map(Number));
+    // A color-mix() token resolves to color(srgb r g b), with channels from 0 to 1.
+    const srgb = rgb.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+    if (srgb) return hex(srgb.slice(1, 4).map((n) => Number(n) * 255));
+    return rgb.startsWith('#') ? rgb : null;
 }
 
 function isDark(hex: string): boolean {
@@ -165,6 +174,10 @@ export function mermaidThemeVariables(tokens: DiagramTokens): Record<string, str
 /** The full Mermaid configuration: layout settings, and the theme from the tokens. */
 export function mermaidConfig(tokens: DiagramTokens, overrides: Partial<MermaidConfig> = {}): MermaidConfig {
     const font = tokens.font || 'monospace';
+    const actorFont = tokens.actorFont || font;
+    const messageFont = tokens.messageFont || font;
+    const fontSize = parseFloat(tokens.fontSize) || 14;
+    const messageFontSize = parseFloat(tokens.messageFontSize) || fontSize;
     return {
         startOnLoad: false,
         securityLevel: 'loose',
@@ -186,17 +199,27 @@ export function mermaidConfig(tokens: DiagramTokens, overrides: Partial<MermaidC
             rankSpacing: 50,
             defaultRenderer: 'elk',
         },
+        // A participant is drawn once, at the top: its line runs down the
+        // diagram, so a second box at the foot says nothing new. Boxes grow to
+        // fit their names, which Mermaid measures in the actor font.
         sequence: {
             diagramMarginX: 50,
             diagramMarginY: 10,
-            actorMargin: 50,
-            width: 150,
-            height: 65,
+            actorMargin: 60,
+            width: 120,
+            height: 44,
             boxMargin: 10,
             boxTextMargin: 5,
             noteMargin: 10,
-            messageMargin: 35,
-            mirrorActors: true,
+            messageMargin: 40,
+            mirrorActors: false,
+            actorFontFamily: actorFont,
+            actorFontSize: fontSize,
+            actorFontWeight: 600,
+            messageFontFamily: messageFont,
+            messageFontSize: messageFontSize,
+            noteFontFamily: font,
+            noteFontSize: messageFontSize,
             bottomMarginAdj: 1,
             useMaxWidth: true,
             rightAngles: false,
