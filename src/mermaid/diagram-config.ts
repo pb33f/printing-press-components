@@ -182,6 +182,11 @@ export function mermaidConfig(tokens: DiagramTokens, overrides: Partial<MermaidC
         startOnLoad: false,
         securityLevel: 'loose',
         theme: 'base',
+        // The sequence renderer copies the top-level fontSize (Mermaid's
+        // default is 16) over its actor, note and message sizes, so the
+        // theme's sizes never reached it. Set it to the message size: the
+        // labels then measure and draw at the size the theme gave.
+        fontSize: messageFontSize,
         themeVariables: mermaidThemeVariables(tokens),
         elk: {
             mergeEdges: false,

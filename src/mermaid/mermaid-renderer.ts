@@ -14,7 +14,8 @@ export const DIAGRAM_THEME_CHANGE = 'pp-diagram-theme-change';
 let paletteWatched = false;
 
 // A palette switch changes the tokens a diagram was drawn with. Themes switch
-// palettes on the html element (theme, data-theme or class) or follow the
+// palettes on the html element (data-pp-palette and data-pp-scheme in
+// Printing Press; theme, data-theme or a class elsewhere) or follow the
 // system's colour scheme, so both are watched, once for the page.
 function watchPalette(): void {
     if (paletteWatched || typeof window === 'undefined') return;
@@ -22,7 +23,7 @@ function watchPalette(): void {
     const announce = () => window.dispatchEvent(new CustomEvent(DIAGRAM_THEME_CHANGE));
     new MutationObserver(announce).observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ['theme', 'data-theme', 'class'],
+        attributeFilter: ['data-pp-palette', 'data-pp-scheme', 'theme', 'data-theme', 'class'],
     });
     window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', announce);
 }
@@ -201,7 +202,21 @@ export class MermaidRenderer extends LightElement {
         const [x, y, width, height] = viewBox.split(' ').map(Number);
         // A little room round the diagram, so it fills its frame.
         const padX = width * 0.06, padY = height * 0.06;
-        const nx = x - padX, ny = y - padY, nw = width + padX * 2, nh = height + padY * 2;
+        let nx = x - padX, ny = y - padY, nw = width + padX * 2, nh = height + padY * 2;
+        // A diagram smaller than its frame is drawn at its own size, centred,
+        // not enlarged: its text stays the size the theme set. The view grows
+        // to the frame's size instead.
+        const frame = this.svgElement.getBoundingClientRect();
+        if (frame.width > 0 && frame.height > 0) {
+            const scale = Math.min(frame.width / nw, frame.height / nh);
+            if (scale > 1) {
+                const fw = frame.width, fh = frame.height;
+                nx -= (fw - nw) / 2;
+                ny -= (fh - nh) / 2;
+                nw = fw;
+                nh = fh;
+            }
+        }
         this.svgElement.setAttribute('viewBox', `${nx} ${ny} ${nw} ${nh}`);
         this.initialZoomX = this.zoomX = nx;
         this.initialZoomY = this.zoomY = ny;
@@ -301,6 +316,12 @@ export class MermaidRenderer extends LightElement {
     }
 
     private wheel(evt: WheelEvent): void {
+        // On a reading page a plain wheel scrolls the page past the diagram;
+        // a pinch (which the browser sends with ctrlKey) or Ctrl/Cmd and the
+        // wheel zooms it. Opened on its own (a dialog, or full screen) there
+        // is no page to scroll, so the wheel zooms.
+        const ownView = this.closest("wa-dialog, dialog") !== null || Boolean(document.fullscreenElement);
+        if (!ownView && !evt.ctrlKey && !evt.metaKey) return;
         evt.preventDefault();
         const svg = this.svgElement;
         const viewBox = svg?.getAttribute('viewBox');

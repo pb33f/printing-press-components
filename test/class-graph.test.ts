@@ -516,3 +516,30 @@ describe('class diagram renderer token', () => {
         expect(classDiagramRenderer(el)).toBe('mermaid');
     });
 });
+
+// On a reading page a plain wheel scrolls the page past the graph; in the
+// expanded view (a dialog) there is no page to scroll, so the wheel zooms.
+describe('class graph wheel', () => {
+    const wheel = (graph: ClassGraph, init: WheelEventInit = {}) => {
+        const event = new WheelEvent('wheel', {deltaY: -100, cancelable: true, ...init});
+        (graph as unknown as {onWheel(e: WheelEvent): void}).onWheel(event);
+        return event.defaultPrevented;
+    };
+
+    it('leaves a plain wheel to the page when inline', () => {
+        const graph = document.createElement('pp-class-graph') as ClassGraph;
+        document.body.append(graph);
+        expect(wheel(graph)).toBe(false);
+        expect(wheel(graph, {ctrlKey: true})).toBe(true);
+        graph.remove();
+    });
+
+    it('zooms on a plain wheel inside a dialog', () => {
+        const dialog = document.createElement('wa-dialog');
+        const graph = document.createElement('pp-class-graph') as ClassGraph;
+        dialog.append(graph);
+        document.body.append(dialog);
+        expect(wheel(graph)).toBe(true);
+        dialog.remove();
+    });
+});

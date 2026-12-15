@@ -792,6 +792,12 @@ export class ExplorerComponent extends LightElement {
     }
 
     private onWheel(evt: WheelEvent) {
+        // On a reading page a plain wheel scrolls the page past the diagram;
+        // a pinch (which the browser sends with ctrlKey) or Ctrl/Cmd and the
+        // wheel zooms it. Opened on its own (a dialog, or full screen) there
+        // is no page to scroll, so the wheel zooms.
+        const ownView = this.closest("wa-dialog, dialog") !== null || Boolean(document.fullscreenElement);
+        if (!ownView && !evt.ctrlKey && !evt.metaKey) return;
         evt.preventDefault();
         const svgEl = this.svgItem;
         if (!svgEl) return;
